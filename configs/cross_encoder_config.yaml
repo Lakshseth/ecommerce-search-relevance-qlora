@@ -1,0 +1,16 @@
+# Cross-encoder baseline configuration.
+
+model_name: microsoft/deberta-v3-base   # strong baseline; bert-base-uncased also works
+data_dir: data/raw
+locale: us
+version: small
+output_dir: results/cross_encoder
+
+max_len: 256
+max_train: 40000
+max_test: 5000
+
+epochs: 3.0
+lr: 0.00002
+batch_size: 32
+seed: 42

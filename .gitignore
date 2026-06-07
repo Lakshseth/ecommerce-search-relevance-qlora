@@ -1,0 +1,28 @@
+# data & model artifacts (too big / regenerable)
+data/
+results/*/
+!results/.gitkeep
+*.parquet
+*.safetensors
+*.bin
+*.pt
+checkpoint-*/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.ipynb_checkpoints/
+
+# os / editor
+.DS_Store
+.vscode/
+.idea/
+
+# logs
+wandb/
+runs/
+*.log

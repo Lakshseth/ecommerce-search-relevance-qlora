@@ -1,0 +1,23 @@
+# QLoRA fine-tuning configuration.
+# Override any field on the CLI, e.g. --max_train 50000
+
+model_name: Qwen/Qwen2.5-1.5B   # ungated, fits a free T4/L4 in 4-bit.
+                                # For Llama: meta-llama/Llama-3.2-1B (needs HF access token)
+data_dir: data/raw
+locale: us
+version: small                  # 'small' (fast) or 'large' (full task-2 split)
+output_dir: results/qlora
+
+max_len: 256
+max_train: 40000                # set null to use the full split
+max_test: 5000
+
+epochs: 2.0
+lr: 0.0002
+batch_size: 16
+grad_accum: 2
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+seed: 42
