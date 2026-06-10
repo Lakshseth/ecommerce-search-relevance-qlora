@@ -48,11 +48,29 @@ def load_model_and_tokenizer(args):
         return model, tok
 
     # qlora: load 4-bit base + attach adapter
+    import json
+
     from peft import PeftModel
     from transformers import BitsAndBytesConfig
 
-    if not args.base_model:
-        raise ValueError("--base_model is required for --model_type qlora")
+    # The adapter records which base model it was trained on. Read it so the
+    # base and adapter can never mismatch (this is the #1 cause of
+    # "size mismatch in state_dict" errors).
+    cfg_path = os.path.join(args.model_path, "adapter_config.json")
+    adapter_base = None
+    if os.path.exists(cfg_path):
+        adapter_base = json.load(open(cfg_path)).get("base_model_name_or_path")
+    base_model = args.base_model or adapter_base
+    if not base_model:
+        raise ValueError("Could not determine base model; pass --base_model")
+    if args.base_model and adapter_base and args.base_model != adapter_base:
+        print(
+            f"[warn] --base_model ({args.base_model}) differs from the model this "
+            f"adapter was trained on ({adapter_base}). Using {adapter_base}."
+        )
+        base_model = adapter_base
+    print(f"[info] loading base model: {base_model}")
+
     compute_dtype, _, _ = get_dtypes()
     bnb = BitsAndBytesConfig(
         load_in_4bit=True,
@@ -64,7 +82,7 @@ def load_model_and_tokenizer(args):
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     base = AutoModelForSequenceClassification.from_pretrained(
-        args.base_model, num_labels=4, quantization_config=bnb, device_map="auto"
+        base_model, num_labels=4, quantization_config=bnb, device_map="auto"
     )
     base.config.pad_token_id = tok.pad_token_id
     model = PeftModel.from_pretrained(base, args.model_path)

@@ -23,6 +23,7 @@ from datasets import Dataset
 from .data import ID2LABEL, LABEL2ID, LABEL_NAMES, class_distribution, load_esci
 from .metrics import compute_metrics
 from .utils import get_dtypes, set_seed
+from .weighted_trainer import WeightedTrainer, compute_class_weights
 
 
 def parse_args():
@@ -43,6 +44,8 @@ def parse_args():
     p.add_argument("--lora_r", type=int, default=16)
     p.add_argument("--lora_alpha", type=int, default=32)
     p.add_argument("--lora_dropout", type=float, default=0.05)
+    p.add_argument("--class_weights", type=int, default=1,
+                   help="1 = use balanced class-weighted loss (recommended)")
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args()
 
@@ -177,13 +180,19 @@ def main():
         seed=args.seed,
     )
 
-    trainer = Trainer(
+    class_weights = None
+    if args.class_weights:
+        class_weights = compute_class_weights(train_df["label"].values)
+        print(f"[info] class weights: {class_weights.tolist()}")
+
+    trainer = WeightedTrainer(
         model=model,
         args=training_args,
         train_dataset=train_ds,
         eval_dataset=test_ds,
         data_collator=data_collator,
         compute_metrics=compute_metrics,
+        class_weights=class_weights,
     )
 
     trainer.train()
@@ -200,3 +209,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
